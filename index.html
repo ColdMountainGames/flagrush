@@ -39,6 +39,10 @@
   #notify div { max-width: 400px; padding: 24px; border-radius: 18px; background: #1d2421; text-align: center; font-size: 17px; line-height: 1.45; }
   #notify button { width: 100%; height: 50px; margin-top: 14px; border: 0; border-radius: 12px; background: #238a52; color: #fff; font: inherit; font-size: 18px; font-weight: 700; }
   #notify #no { background: #323c37; }
+  #privacy { position: fixed; inset: 0; display: flex; flex-direction: column; background: #111513;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #privacy iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  #privacy button { height: 50px; margin: 12px 16px; border: 0; border-radius: 12px; background: #238a52; color: #fff; font: inherit; font-size: 18px; font-weight: 700; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -63,13 +67,17 @@
     <button id="no" type="button">Not now</button>
   </div>
 </div>
+<div id="privacy" role="dialog" aria-modal="true" aria-label="Privacy policy" hidden>
+  <iframe title="Privacy policy"></iframe>
+  <button type="button">Close</button>
+</div>
 <script>
   // Unity 6000.7 throws an error at every touch in browsers that can pause WebAssembly (JSPI). Without it, Unity uses
   // its own older way, which works everywhere. Try removing this after a Unity update.
   delete WebAssembly.promising;
   delete WebAssembly.Suspending;
 </script>
-<script src="Build/c88dd2eee36056b49d492a4e1c44f9ea.loader.js"></script>
+<script src="Build/34a5fc3ccebe301cf91603c15a05cb1e.loader.js"></script>
 <script>
   const $ = s => document.querySelector(s);
   const ask = $("#ask"), input = $("#text"), say = $("#say"), bar = $("#bar");
@@ -92,6 +100,12 @@
       if (limit > 0) input.maxLength = limit; else input.removeAttribute("maxlength");
       ask.hidden = false;
       input.focus();      // when the phone doesn't open its keyboard for this, a tap on the box does
+    },
+    privacy() {       // on top of the game, because browsers often block new windows and Home Screen games have no way back
+      const frame = $("#privacy iframe");
+      if (!frame.src) frame.src = "privacy.html";
+      $("#privacy").hidden = false;
+      $("#privacy button").focus();
     },
     invitesAble() {
       if (WEB_PUSH_KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window) return 2;
@@ -156,6 +170,8 @@
     return await messaging.getToken(messaging.getMessaging(it), { vapidKey: WEB_PUSH_KEY, serviceWorkerRegistration: worker });
   }
 
+  $("#privacy button").onclick = () => { $("#privacy").hidden = true; };
+
   input.addEventListener("input", () => game && game.SendMessage("Web", "Typed", input.value));
   function done() {
     if (ask.hidden) return;
@@ -177,9 +193,9 @@
 
   createUnityInstance($("#unity-canvas"), {
     arguments: [],
-    dataUrl: "Build/4028c27d93b8fd830948a3c2970352e7.data.unityweb",
-    frameworkUrl: "Build/5b432831c48e4a21d78f28d39e2207b4.framework.js.unityweb",
-    codeUrl: "Build/45014be453c901cf58dcbe09b5ea4f54.wasm.unityweb",
+    dataUrl: "Build/e15af00af31b2ac6db191e402b6356e1.data.unityweb",
+    frameworkUrl: "Build/e9dd0171356d26c4c74de92870ae987a.framework.js.unityweb",
+    codeUrl: "Build/9c1e2312025a87a6d86cc43c3417013a.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     autoSyncPersistentDataPath: true,
     companyName: "Flagrush",

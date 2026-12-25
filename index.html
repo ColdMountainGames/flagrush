@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flagrush duel</title>
+<meta name="description" content="Seven flags, ten seconds each. Play against a friend.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111513">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flagrush">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #111513; color: #fff;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+  #game { position: fixed; top: env(safe-area-inset-top); right: env(safe-area-inset-right);
+    bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; background: transparent; }
+  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px; padding: 32px; text-align: center; background: #111513; }
+  #load img { width: 120px; height: 120px; border-radius: 27px; }
+  #track { width: 200px; height: 8px; border-radius: 4px; background: #2a322e; overflow: hidden; }
+  #bar { width: 0; height: 100%; border-radius: 4px; background: #2fa866; }
+  #say { max-width: 320px; line-height: 1.45; color: #b9c4be; font-size: 16px; }
+  #ask { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); padding: calc(env(safe-area-inset-top) + 24px) 16px 16px; }
+  #ask form { display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; padding: 18px;
+    border-radius: 18px; background: #1d2421; }
+  #ask label { font-size: 17px; font-weight: 600; }
+  #ask input { width: 100%; height: 52px; padding: 0 14px; border: 2px solid #3a4540; border-radius: 12px; background: #111513;
+    color: #fff; font: inherit; font-size: 18px; -webkit-user-select: text; user-select: text; }
+  #ask input:focus { outline: none; border-color: #2fa866; }
+  #ask button { height: 50px; border: 0; border-radius: 12px; background: #238a52; color: #fff; font: inherit; font-size: 18px; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+<div id="load">
+  <img src="icon.png" alt="">
+  <div id="track" role="progressbar" aria-label="Loading Flagrush"><div id="bar"></div></div>
+  <div id="say" role="status"></div>
+</div>
+<div id="ask" hidden>
+  <form autocomplete="off">
+    <label for="text"></label>
+    <input id="text" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <button type="submit">Done</button>
+  </form>
+</div>
+<script>
+  // Unity 6000.7 throws an error at every touch in browsers that can pause WebAssembly (JSPI). Without it, Unity uses
+  // its own older way, which works everywhere. Try removing this after a Unity update.
+  delete WebAssembly.promising;
+  delete WebAssembly.Suspending;
+</script>
+<script src="Build/e6e8c6586aebd1d73883c04864076780.loader.js"></script>
+<script>
+  const $ = s => document.querySelector(s);
+  const ask = $("#ask"), input = $("#text"), say = $("#say"), bar = $("#bar");
+  let game = null;
+
+  // Called by the game, see Plugins/WebGL/Flagrush.jslib.
+  window.flagrush = {
+    colour(css) {
+      document.documentElement.style.background = document.body.style.background = css;
+      $("meta[name=theme-color]").content = css;
+    },
+    copy(text) {
+      const byHand = () => prompt("Copy this:", text);
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(byHand);
+      else byHand();
+    },
+    ask(title, value, limit) {
+      $("#ask label").textContent = title;
+      input.value = value;
+      if (limit > 0) input.maxLength = limit; else input.removeAttribute("maxlength");
+      ask.hidden = false;
+      input.focus();      // when the phone doesn't open its keyboard for this, a tap on the box does
+    }
+  };
+  input.addEventListener("input", () => game && game.SendMessage("Web", "Typed", input.value));
+  function done() {
+    if (ask.hidden) return;
+    ask.hidden = true;
+    input.blur();
+    scrollTo(0, 0);       // iPhones move the page up for the keyboard
+    if (game) game.SendMessage("Web", "TypedDone", input.value);
+  }
+  $("#ask form").addEventListener("submit", e => { e.preventDefault(); done(); });
+  ask.addEventListener("click", e => { if (e.target === ask) done(); });
+  document.addEventListener("gesturestart", e => e.preventDefault());
+
+  function stopped(message) {
+    console.error(message);
+    $("#track").hidden = true;
+    $("#load").hidden = false;
+    say.textContent = "Flagrush couldn't start. Check your internet, then open this page again. If it keeps happening, update your phone's software.";
+  }
+
+  createUnityInstance($("#unity-canvas"), {
+    arguments: [],
+    dataUrl: "Build/0d1ee74e91d31ec23711e18152981998.data.unityweb",
+    frameworkUrl: "Build/df2936ead890076eb7439b159d6d6c19.framework.js.unityweb",
+    codeUrl: "Build/4d1e873c1c772c3b6762bc0fce9162a6.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    autoSyncPersistentDataPath: true,
+    companyName: "Flagrush",
+    productName: "Flagrush",
+    productVersion: "1.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    showBanner: (message, type) => type === "error" ? stopped(message) : console.warn(message)
+  }, p => { bar.style.width = 100 * p + "%"; })
+    .then(g => { game = g; $("#load").hidden = true; })
+    .catch(stopped);
+</script>
+</body>
+</html>

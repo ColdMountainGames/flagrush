@@ -77,7 +77,7 @@
   delete WebAssembly.promising;
   delete WebAssembly.Suspending;
 </script>
-<script src="Build/34a5fc3ccebe301cf91603c15a05cb1e.loader.js"></script>
+<script src="Build/780614d19a6d2a12ee168537367e2fc9.loader.js"></script>
 <script>
   const $ = s => document.querySelector(s);
   const ask = $("#ask"), input = $("#text"), say = $("#say"), bar = $("#bar");
@@ -93,6 +93,14 @@
       const byHand = () => prompt("Copy this:", text);
       if (navigator.clipboard) navigator.clipboard.writeText(text).catch(byHand);
       else byHand();
+    },
+    async share(text) {
+      if (navigator.share) {
+        try { return await navigator.share({ text }); }
+        catch (e) { if (e.name === "AbortError") return; }      // the player closed the menu
+      }
+      this.copy(text);
+      game.SendMessage("Web", "ShareSaid", "Copied. Paste it in a message");
     },
     ask(title, value, limit) {
       $("#ask label").textContent = title;
@@ -193,9 +201,9 @@
 
   createUnityInstance($("#unity-canvas"), {
     arguments: [],
-    dataUrl: "Build/e15af00af31b2ac6db191e402b6356e1.data.unityweb",
-    frameworkUrl: "Build/e9dd0171356d26c4c74de92870ae987a.framework.js.unityweb",
-    codeUrl: "Build/9c1e2312025a87a6d86cc43c3417013a.wasm.unityweb",
+    dataUrl: "Build/e22ade1ca7bfbb216ded2f67db16b5b3.data.unityweb",
+    frameworkUrl: "Build/d61edef6d376f38e9c4316463cefffcb.framework.js.unityweb",
+    codeUrl: "Build/d8e7bb5ac36e457a1cb38f48d9e3fc7b.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     autoSyncPersistentDataPath: true,
     companyName: "Flagrush",
